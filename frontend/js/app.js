@@ -7,18 +7,24 @@
  * - Controle de estado da interface, troca de abas (Explorar, Semestres, Editar),
  *   eventos dos formularios, atualizacao dos cards/chips e chamada ao
  *   renderizarGrafoSVG().
- * - Atualmente roda em modo local (prototipo) e deve ser integrado ao GradeAPI
- *   (js/api.js) assim que o servidor.c ficar pronto.
+ * - Conecta automaticamente ao backend em C via GradeAPI (js/api.js) quando
+ *   o servidor esta rodando em http://localhost:8080; caso contrario, opera
+ *   em modo local transparente para testes imediatos no navegador.
  * ============================================================================
  */
 
 let state = { vertices: [], arestas: [] };
+let backendAnalise = null;
+let usandoBackend = false;
+
 let selectedId = null;
 let highlightBfsPath = [];
 let highlightPre = new Set();
 let highlightDes = new Set();
 
-function carregarExemplo() {
+function carregarExemploLocal() {
+  usandoBackend = false;
+  backendAnalise = null;
   state.vertices = [
     { id: 0, codigo: "ALG1", nome: "Algoritmos" },
     { id: 1, codigo: "MAT1", nome: "Mat. Discreta" },
@@ -45,6 +51,39 @@ function carregarExemplo() {
   limparFoco();
 }
 
+function aplicarEstadoBackend(dados) {
+  if (!dados || !Array.isArray(dados.vertices) || !Array.isArray(dados.arestas)) {
+    throw new Error("Resposta JSON incompleta do servidor C.");
+  }
+
+  state.vertices = dados.vertices;
+  state.arestas = dados.arestas;
+  backendAnalise = {
+    ehDag: typeof dados.eh_dag === "boolean" ? dados.eh_dag : null,
+    ordem: Array.isArray(dados.topologica) ? dados.topologica : null,
+    niveis: Array.isArray(dados.niveis) ? dados.niveis : null,
+    bipartido: typeof dados.bipartido === "boolean" ? dados.bipartido : null,
+    cores: Array.isArray(dados.cores) ? dados.cores : null,
+    numComp: typeof dados.componentes_conexas === "number" ? dados.componentes_conexas : null,
+    numScc: typeof dados.num_scc === "number" ? dados.num_scc : null,
+    scc: Array.isArray(dados.scc) ? dados.scc : null
+  };
+  usandoBackend = true;
+}
+
+async function sincronizarComBackend() {
+  try {
+    const dados = await GradeAPI.obterEstado();
+    aplicarEstadoBackend(dados);
+    atualizarTudo();
+    return true;
+  } catch {
+    usandoBackend = false;
+    backendAnalise = null;
+    return false;
+  }
+}
+
 function limparFoco() {
   selectedId = null;
   highlightBfsPath = [];
@@ -54,7 +93,9 @@ function limparFoco() {
   atualizarTudo();
 }
 
-// Simulacao local para o prototipo (sera substituida pelas respostas JSON do backend C)
+// ============================================================================
+// Calculo local (fallback quando o servidor em C ainda nao estiver rodando)
+// ============================================================================
 function montarListas() {
   const n = state.vertices.length;
   const adj = Array.from({ length: n }, () => []);
@@ -183,6 +224,33 @@ function dfsLista(listas, start) {
   return res.slice(1);
 }
 
+// ============================================================================
+// Atualizacao da interface
+// ============================================================================
+function obterAnalises(g) {
+  const topoLocal = calcularTopologica(g);
+  const bipLocal = calcularBipartido(g);
+  const kosLocal = calcularKosaraju(g);
+  const compLocal = calcularComponentesConexas(g);
+
+  if (!usandoBackend || !backendAnalise) {
+    return { topo: topoLocal, bip: bipLocal, kos: kosLocal, numComp: compLocal };
+  }
+
+  return {
+    topo: (backendAnalise.ehDag !== null && backendAnalise.ordem && backendAnalise.niveis)
+      ? { ehDag: backendAnalise.ehDag, ordem: backendAnalise.ordem, niveis: backendAnalise.niveis }
+      : topoLocal,
+    bip: (backendAnalise.bipartido !== null && backendAnalise.cores)
+      ? { bipartido: backendAnalise.bipartido, cores: backendAnalise.cores }
+      : bipLocal,
+    kos: (backendAnalise.numScc !== null && backendAnalise.scc)
+      ? { numScc: backendAnalise.numScc, scc: backendAnalise.scc }
+      : kosLocal,
+    numComp: backendAnalise.numComp !== null ? backendAnalise.numComp : compLocal
+  };
+}
+
 function popularSelects() {
   const ids = ["selOrig", "selDest", "bfsOrig", "bfsDest"];
   for (const id of ids) {
@@ -208,7 +276,7 @@ function atualizarInspector(g, topo) {
   const detail = document.getElementById("dfsDetail");
   const badge = document.getElementById("inspectorBadge");
 
-  if (selectedId === null) {
+  if (selectedId === null || !state.vertices[selectedId]) {
     empty.style.display = "block";
     detail.style.display = "none";
     badge.style.display = "none";
@@ -233,6 +301,7 @@ function atualizarInspector(g, topo) {
       return;
     }
     ids.forEach(id => {
+      if (!state.vertices[id]) return;
       const c = document.createElement("span");
       c.className = `chip ${cls}`;
       c.textContent = state.vertices[id].codigo;
@@ -246,8 +315,22 @@ function atualizarInspector(g, topo) {
   renderChips("chipsDes", [...highlightDes], "chip-des");
 }
 
-function selecionarNo(id) {
+async function selecionarNo(id) {
   selectedId = id;
+  if (usandoBackend) {
+    try {
+      const res = await GradeAPI.consultarDFS(id);
+      highlightPre = new Set(Array.isArray(res.prerequisitos) ? res.prerequisitos : []);
+      highlightDes = new Set(Array.isArray(res.desbloqueia) ? res.desbloqueia : []);
+      ativarAba("explorar");
+      atualizarTudo();
+      return;
+    } catch {
+      usandoBackend = false;
+      backendAnalise = null;
+    }
+  }
+
   const g = montarListas();
   highlightPre = new Set(dfsLista(g.rev, id));
   highlightDes = new Set(dfsLista(g.adj, id));
@@ -258,19 +341,17 @@ function selecionarNo(id) {
 function atualizarTudo() {
   popularSelects();
   const g = montarListas();
-  const topo = calcularTopologica(g);
-  const bip = calcularBipartido(g);
-  const kos = calcularKosaraju(g);
-  const numComp = calcularComponentesConexas(g);
-  const maxSem = topo.ehDag ? Math.max(1, ...topo.niveis) : 0;
+  const { topo, bip, kos, numComp } = obterAnalises(g);
+  const maxSem = topo.ehDag && topo.niveis.length ? Math.max(1, ...topo.niveis) : 0;
 
   const badge = document.getElementById("statusDag");
+  const modo = usandoBackend ? " · Backend C" : "";
   if (topo.ehDag) {
     badge.className = "pill pill-ok";
-    badge.textContent = `✓ Grade válida · ${maxSem} semestres`;
+    badge.textContent = `✓ Grade válida · ${maxSem} semestres${modo}`;
   } else {
     badge.className = "pill pill-danger";
-    badge.textContent = "⚠ Ciclo detectado nos pré-requisitos";
+    badge.textContent = `⚠ Ciclo detectado nos pré-requisitos${modo}`;
   }
 
   document.getElementById("statSemestres").textContent = topo.ehDag ? maxSem : "—";
@@ -282,7 +363,9 @@ function atualizarTudo() {
   semGrid.innerHTML = "";
   if (!topo.ehDag) {
     const gruposScc = {};
-    kos.scc.forEach((s, i) => { (gruposScc[s] ||= []).push(state.vertices[i].codigo); });
+    kos.scc.forEach((s, i) => {
+      if (state.vertices[i]) (gruposScc[s] ||= []).push(state.vertices[i].codigo);
+    });
     const ciclos = Object.values(gruposScc).filter(a => a.length > 1);
     semGrid.innerHTML = `<div class="bfs-result" style="border-color: rgba(248,113,113,0.4); color: var(--danger);">
       <strong>Ciclo encontrado!</strong><br>
@@ -298,6 +381,7 @@ function atualizarTudo() {
       const grp = document.createElement("div");
       grp.className = "chip-group";
       mats.forEach(id => {
+        if (!state.vertices[id]) return;
         const chip = document.createElement("span");
         chip.className = "chip chip-neutral";
         chip.textContent = state.vertices[id].codigo;
@@ -330,15 +414,32 @@ function ativarAba(nome) {
   document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === `tab-${nome}`));
 }
 
+// ============================================================================
+// Eventos
+// ============================================================================
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.onclick = () => ativarAba(btn.dataset.tab);
 });
 
 document.getElementById("btnLimparSelecao").onclick = limparFoco;
-document.getElementById("btnReset").onclick = carregarExemplo;
+
+document.getElementById("btnReset").onclick = async () => {
+  if (usandoBackend) {
+    try {
+      await GradeAPI.resetarExemplo();
+      await sincronizarComBackend();
+      limparFoco();
+      return;
+    } catch {
+      usandoBackend = false;
+      backendAnalise = null;
+    }
+  }
+  carregarExemploLocal();
+};
 
 document.getElementById("chkBipartite").onchange = (e) => {
-  const bip = calcularBipartido(montarListas());
+  const { bip } = obterAnalises(montarListas());
   if (e.target.checked && !bip.bipartido) {
     e.target.checked = false;
     alert("Esta grade possui ciclo ímpar, então não é possível dividir em 2 turnos sem dependência direta no mesmo turno.");
@@ -347,47 +448,104 @@ document.getElementById("chkBipartite").onchange = (e) => {
   atualizarTudo();
 };
 
-document.getElementById("btnBfs").onclick = () => {
+document.getElementById("btnBfs").onclick = async () => {
   const orig = Number(document.getElementById("bfsOrig").value);
   const dest = Number(document.getElementById("bfsDest").value);
-  highlightBfsPath = bfsCaminho(montarListas(), orig, dest);
+
+  if (usandoBackend) {
+    try {
+      const res = await GradeAPI.consultarBFS(orig, dest);
+      highlightBfsPath = Array.isArray(res.caminho) ? res.caminho : [];
+    } catch {
+      usandoBackend = false;
+      backendAnalise = null;
+      highlightBfsPath = bfsCaminho(montarListas(), orig, dest);
+    }
+  } else {
+    highlightBfsPath = bfsCaminho(montarListas(), orig, dest);
+  }
+
   const out = document.getElementById("bfsOut");
   if (!highlightBfsPath.length) {
     out.textContent = "Não existe caminho direcionado entre essas duas matérias.";
   } else {
-    const trail = highlightBfsPath.map(i => state.vertices[i].codigo).join(" → ");
+    const trail = highlightBfsPath.map(i => state.vertices[i]?.codigo ?? i).join(" → ");
     out.innerHTML = `<strong style="color:var(--purple)">${highlightBfsPath.length - 1} etapa(s):</strong><br>${trail}`;
   }
   atualizarTudo();
 };
 
-document.getElementById("formDisciplina").onsubmit = (e) => {
+document.getElementById("formDisciplina").onsubmit = async (e) => {
   e.preventDefault();
   const cod = document.getElementById("inpCod").value.trim().toUpperCase();
   const nome = document.getElementById("inpNome").value.trim();
   if (!cod || !nome) return;
   if (state.vertices.some(v => v.codigo === cod)) return alert("Esse código já existe.");
+
+  if (usandoBackend) {
+    try {
+      await GradeAPI.adicionarDisciplina(cod, nome);
+      await sincronizarComBackend();
+      document.getElementById("inpCod").value = "";
+      document.getElementById("inpNome").value = "";
+      return;
+    } catch {
+      usandoBackend = false;
+      backendAnalise = null;
+    }
+  }
+
   state.vertices.push({ id: state.vertices.length, codigo: cod, nome });
   document.getElementById("inpCod").value = "";
   document.getElementById("inpNome").value = "";
   atualizarTudo();
 };
 
-document.getElementById("formAresta").onsubmit = (e) => {
+document.getElementById("formAresta").onsubmit = async (e) => {
   e.preventDefault();
   const orig = Number(document.getElementById("selOrig").value);
   const dest = Number(document.getElementById("selDest").value);
   if (orig === dest) return alert("Uma disciplina não pode ser pré-requisito dela mesma.");
   if (state.arestas.some(a => a.origem === orig && a.destino === dest)) return;
+
+  if (usandoBackend) {
+    try {
+      await GradeAPI.alterarPrerequisito(orig, dest, "adicionar");
+      await sincronizarComBackend();
+      return;
+    } catch {
+      usandoBackend = false;
+      backendAnalise = null;
+    }
+  }
+
   state.arestas.push({ origem: orig, destino: dest });
   atualizarTudo();
 };
 
-document.getElementById("btnRemAresta").onclick = () => {
+document.getElementById("btnRemAresta").onclick = async () => {
   const orig = Number(document.getElementById("selOrig").value);
   const dest = Number(document.getElementById("selDest").value);
+
+  if (usandoBackend) {
+    try {
+      await GradeAPI.alterarPrerequisito(orig, dest, "remover");
+      await sincronizarComBackend();
+      return;
+    } catch {
+      usandoBackend = false;
+      backendAnalise = null;
+    }
+  }
+
   state.arestas = state.arestas.filter(a => !(a.origem === orig && a.destino === dest));
   atualizarTudo();
 };
 
-carregarExemplo();
+// Inicializacao: tenta conectar ao backend C; se estiver offline, carrega exemplo local
+(async function iniciar() {
+  const conectado = await sincronizarComBackend();
+  if (!conectado) {
+    carregarExemploLocal();
+  }
+})();
