@@ -1,25 +1,14 @@
-/*
- * ============================================================================
- * Arquivo: grafo.c
- * Responsavel: Eduarda
- * Secao do PDF: 3.1 - Definicoes Basicas e Representacao (Lista de Adjacencia)
- *
- * Resumo do que tem que ter:
- * - Inicializar e liberar memoria do grafo (listas adj e adj_rev).
- * - Adicionar disciplinas (vertices) evitando codigos duplicados.
- * - Adicionar e remover pre-requisitos (arestas A -> B) atualizando tanto a
- *   lista principal (adj) quanto o grafo transposto (adj_rev) e os graus
- *   (grau_entrada e grau_saida), sem permitir auto-lacos nem duplicatas.
- * - Buscar disciplina por codigo, carregar uma grade de exemplo e imprimir
- *   a lista de adjacencia no terminal.
- * ============================================================================
- */
+// Representacao do grafo direcionado por lista de adjacencia (Secao 3.1).
+// Cada disciplina e um vertice e cada pre-requisito A -> B e uma aresta direcionada.
+// Alem da lista normal (adj), guardamos o grafo transposto (adj_rev) para achar
+// os pre-requisitos de uma materia sem precisar varrer o grafo inteiro.
 
 #include "grafo.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+// Verifica se um destino ja esta na lista encadeada de vizinhos (usado para evitar aresta duplicada)
 static bool lista_contem(const AdjNode *lista, int destino) {
     for (const AdjNode *p = lista; p != NULL; p = p->prox) {
         if (p->destino == destino) {
@@ -29,6 +18,7 @@ static bool lista_contem(const AdjNode *lista, int destino) {
     return false;
 }
 
+// Insere no comeco da lista encadeada em O(1), ja que a ordem dos vizinhos nao importa
 static bool lista_inserir_inicio(AdjNode **lista, int destino) {
     AdjNode *novo = (AdjNode *)malloc(sizeof(AdjNode));
     if (novo == NULL) {
@@ -40,6 +30,7 @@ static bool lista_inserir_inicio(AdjNode **lista, int destino) {
     return true;
 }
 
+// Remove um vizinho especifico da lista encadeada e libera a memoria do no
 static bool lista_remover(AdjNode **lista, int destino) {
     AdjNode *ant = NULL;
     AdjNode *atual = *lista;
@@ -47,9 +38,9 @@ static bool lista_remover(AdjNode **lista, int destino) {
     while (atual != NULL) {
         if (atual->destino == destino) {
             if (ant == NULL) {
-                *lista = atual->prox;
+                *lista = atual->prox; // Era o primeiro no da lista
             } else {
-                ant->prox = atual->prox;
+                ant->prox = atual->prox; // Pula o no removido
             }
             free(atual);
             return true;
@@ -60,6 +51,7 @@ static bool lista_remover(AdjNode **lista, int destino) {
     return false;
 }
 
+// Percorre a lista liberando todos os nos alocados com malloc para evitar vazamento de memoria
 static void lista_liberar(AdjNode **lista) {
     AdjNode *atual = *lista;
     while (atual != NULL) {
@@ -70,6 +62,8 @@ static void lista_liberar(AdjNode **lista) {
     *lista = NULL;
 }
 
+// Inicializa o grafo vazio.
+// Escolhemos lista de adjacencia porque ocupa O(V + E), bem menor que matriz O(V^2) em grades esparsas.
 void grafo_init(Grafo *g) {
     if (g == NULL) return;
 
@@ -85,6 +79,7 @@ void grafo_init(Grafo *g) {
     }
 }
 
+// Libera todas as listas de adjacencia (normal e transposta) e zera o grafo
 void grafo_liberar(Grafo *g) {
     if (g == NULL) return;
 
@@ -100,6 +95,7 @@ void grafo_liberar(Grafo *g) {
     g->num_vertices = 0;
 }
 
+// Procura o indice (id) de uma disciplina pelo codigo (ex: "ED1"). Retorna -1 se nao achar.
 int grafo_buscar_por_codigo(const Grafo *g, const char *codigo) {
     if (g == NULL || codigo == NULL || codigo[0] == '\0') {
         return -1;
@@ -113,11 +109,13 @@ int grafo_buscar_por_codigo(const Grafo *g, const char *codigo) {
     return -1;
 }
 
+// Cadastra um novo vertice (disciplina) no grafo e devolve o id dele
 int grafo_adicionar_disciplina(Grafo *g, const char *codigo, const char *nome) {
     if (g == NULL || codigo == NULL || nome == NULL || codigo[0] == '\0' || nome[0] == '\0') {
         return -1;
     }
 
+    // Se o codigo ja existe, nao duplica: apenas retorna o id ja cadastrado
     int existente = grafo_buscar_por_codigo(g, codigo);
     if (existente != -1) {
         return existente;
@@ -137,6 +135,8 @@ int grafo_adicionar_disciplina(Grafo *g, const char *codigo, const char *nome) {
     return id;
 }
 
+// Insere a aresta direcionada origem -> destino ("origem e pre-requisito de destino").
+// Mantem o grafo simples (sem auto-laco nem aresta duplicada) e atualiza os graus de entrada e saida.
 bool grafo_adicionar_prerequisito(Grafo *g, int origem, int destino) {
     if (g == NULL) return false;
     if (origem < 0 || origem >= g->num_vertices || destino < 0 || destino >= g->num_vertices) {
@@ -146,25 +146,29 @@ bool grafo_adicionar_prerequisito(Grafo *g, int origem, int destino) {
         return false;
     }
     if (origem == destino) {
-        return false; // Sem auto-lacos
+        return false; // Uma materia nao pode ser pre-requisito dela mesma
     }
     if (lista_contem(g->adj[origem], destino)) {
-        return false; // Evita aresta duplicada
+        return false; // Aresta ja cadastrada
     }
 
+    // Insere no grafo normal (origem -> destino)
     if (!lista_inserir_inicio(&g->adj[origem], destino)) {
         return false;
     }
+    // Insere tambem no grafo transposto (destino -> origem) para consultas reversas
     if (!lista_inserir_inicio(&g->adj_rev[destino], origem)) {
-        lista_remover(&g->adj[origem], destino);
+        lista_remover(&g->adj[origem], destino); // Desfaz se faltar memoria
         return false;
     }
 
+    // Grau de saida = quantas materias a origem libera; grau de entrada = quantos pre-requisitos o destino tem
     g->grau_saida[origem]++;
     g->grau_entrada[destino]++;
     return true;
 }
 
+// Remove a aresta origem -> destino das duas listas (adj e adj_rev) e decrementa os graus
 bool grafo_remover_prerequisito(Grafo *g, int origem, int destino) {
     if (g == NULL) return false;
     if (origem < 0 || origem >= g->num_vertices || destino < 0 || destino >= g->num_vertices) {
@@ -181,6 +185,7 @@ bool grafo_remover_prerequisito(Grafo *g, int origem, int destino) {
     return true;
 }
 
+// Monta a grade curricular padrao usada na demonstracao (9 disciplinas e 10 pre-requisitos)
 void grafo_carregar_exemplo(Grafo *g) {
     if (g == NULL) return;
 
@@ -209,6 +214,7 @@ void grafo_carregar_exemplo(Grafo *g) {
     grafo_adicionar_prerequisito(g, mat1, ia);
 }
 
+// Mostra no terminal cada disciplina, seus graus (entrada/saida) e quais materias ela libera
 void grafo_imprimir_lista_adj(const Grafo *g) {
     if (g == NULL) return;
 

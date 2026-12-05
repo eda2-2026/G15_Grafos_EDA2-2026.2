@@ -1,17 +1,4 @@
-/*
- * ============================================================================
- * Arquivo: frontend/js/api.js
- * Responsavel: Eduarda
- *
- * Resumo do que tem que ter:
- * - Camada de comunicacao (fetch) entre o frontend e o servidor HTTP em C
- *   (http://localhost:8080/api/...).
- * - Funcoes para buscar o estado do grafo, consultar BFS/DFS e enviar
- *   operacoes de adicionar/remover disciplinas e pre-requisitos.
- * - Fallback automatico: se o servidor em C estiver offline, o app.js
- *   continua funcionando em modo local no navegador.
- * ============================================================================
- */
+// Cliente HTTP para conectar o frontend ao servidor em C (porta 8080).
 
 const API_BASE = "http://localhost:8080/api";
 const API_TIMEOUT_MS = 1800;

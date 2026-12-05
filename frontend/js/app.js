@@ -1,17 +1,4 @@
-/*
- * ============================================================================
- * Arquivo: frontend/js/app.js
- * Responsavel: Eduarda
- *
- * Resumo do que tem que ter:
- * - Controle de estado da interface, troca de abas (Explorar, Semestres, Editar),
- *   eventos dos formularios, atualizacao dos cards/chips e chamada ao
- *   renderizarGrafoSVG().
- * - Conecta automaticamente ao backend em C via GradeAPI (js/api.js) quando
- *   o servidor esta rodando em http://localhost:8080; caso contrario, opera
- *   em modo local transparente para testes imediatos no navegador.
- * ============================================================================
- */
+// Controle da interface, eventos e integracao com o backend em C (com fallback local).
 
 let state = { vertices: [], arestas: [] };
 let backendAnalise = null;
@@ -93,9 +80,7 @@ function limparFoco() {
   atualizarTudo();
 }
 
-// ============================================================================
-// Calculo local (fallback quando o servidor em C ainda nao estiver rodando)
-// ============================================================================
+// Fallback local caso o servidor em C nao esteja rodando
 function montarListas() {
   const n = state.vertices.length;
   const adj = Array.from({ length: n }, () => []);
@@ -224,9 +209,7 @@ function dfsLista(listas, start) {
   return res.slice(1);
 }
 
-// ============================================================================
 // Atualizacao da interface
-// ============================================================================
 function obterAnalises(g) {
   const topoLocal = calcularTopologica(g);
   const bipLocal = calcularBipartido(g);
@@ -414,9 +397,7 @@ function ativarAba(nome) {
   document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === `tab-${nome}`));
 }
 
-// ============================================================================
-// Eventos
-// ============================================================================
+// Eventos dos botoes e formularios
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.onclick = () => ativarAba(btn.dataset.tab);
 });

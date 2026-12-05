@@ -1,15 +1,4 @@
-/*
- * ============================================================================
- * Arquivo: frontend/js/graphRenderer.js
- * Responsavel: Eduarda
- *
- * Resumo do que tem que ter:
- * - Desenho do grafo direcionado em SVG: faixas de semestre, posicionamento
- *   dos nos (em colunas quando DAG, ou em circulo quando houver ciclo),
- *   curvas Bezier suaves com setas e destaque de cores (selecionada,
- *   pre-requisitos, desbloqueios, caminho BFS e 2-coloracao bipartida).
- * ============================================================================
- */
+// Renderiza o grafo direcionado em SVG (faixas de semestre, arestas curvas e destaques).
 
 function renderizarGrafoSVG({
   vertices,

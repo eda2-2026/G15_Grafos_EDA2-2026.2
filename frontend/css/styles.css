@@ -1,15 +1,4 @@
-/*
- * ============================================================================
- * Arquivo: frontend/css/styles.css
- * Responsavel: Eduarda
- *
- * Resumo do que tem que ter:
- * - Layout fixo em 100dvh sem barra de rolagem na pagina.
- * - Paleta escura limpa, fundo pontilhado para o canvas do grafo, barra
- *   flutuante translúcida, abas do painel lateral e formularios com 100% de
- *   largura interna (sem estourar os cards).
- * ============================================================================
- */
+/* Estilos do Planejador de Grade (tela unica sem scroll) */
 
 :root {
   --bg: #0b1020;
