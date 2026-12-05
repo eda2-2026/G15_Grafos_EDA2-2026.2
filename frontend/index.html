@@ -1,0 +1,181 @@
+<!--
+  ============================================================================
+  Arquivo: frontend/index.html
+  Responsavel: Eduarda
+
+  Resumo do que tem que ter:
+  - Estrutura HTML semantica em tela unica (sem scroll) do Planejador de Grade.
+  - Cabecalho enxuto com status do DAG, area central com o SVG do grafo +
+    legenda flutuante, e painel lateral com 3 abas (Explorar, Semestres, Editar).
+  - Conecta css/styles.css e os scripts js/api.js, js/graphRenderer.js e js/app.js.
+  ============================================================================
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejador de Grade Curricular</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">G</div>
+      <h1>Planejador de Grade</h1>
+    </div>
+
+    <div class="header-right">
+      <span id="statusDag" class="pill pill-ok">✓ Grade válida · 4 semestres</span>
+      <button type="button" id="btnLimparSelecao" class="ghost">Limpar foco</button>
+      <button type="button" id="btnReset" class="ghost">Restaurar exemplo</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Mapa da grade curricular">
+      <svg id="graphSvg" viewBox="0 0 900 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafo de pré-requisitos">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#475569"></path>
+          </marker>
+          <marker id="arrow-bfs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#a78bfa"></path>
+          </marker>
+          <marker id="arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8"></path>
+          </marker>
+        </defs>
+        <g id="lanesLayer"></g>
+        <g id="edgesLayer"></g>
+        <g id="nodesLayer"></g>
+      </svg>
+
+      <div class="floating-bar">
+        <div class="glass-pill">
+          <span class="legend-item"><span class="dot" style="background:#38bdf8"></span> Selecionada</span>
+          <span class="legend-item"><span class="dot" style="background:#fbbf24"></span> Pré-requisitos</span>
+          <span class="legend-item"><span class="dot" style="background:#34d399"></span> Libera</span>
+          <span class="legend-item"><span class="dot" style="background:#a78bfa"></span> Caminho BFS</span>
+        </div>
+
+        <div class="glass-pill">
+          <label class="toggle-label">
+            <input type="checkbox" id="chkBipartite" />
+            <span>Ver 2 turnos (Bipartição)</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <aside aria-label="Painel de controle">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="explorar" role="tab">Explorar</button>
+        <button type="button" class="tab-btn" data-tab="ordem" role="tab">Semestres</button>
+        <button type="button" class="tab-btn" data-tab="editar" role="tab">Editar</button>
+      </div>
+
+      <div id="tab-explorar" class="tab-content active">
+        <div class="section-card" id="inspectorCard">
+          <div class="section-title">
+            <span>Disciplina</span>
+            <span id="inspectorBadge" class="pill pill-info" style="display:none; padding: 2px 8px; font-size: 11px;"></span>
+          </div>
+          <div id="dfsEmpty" class="muted">
+            Clique em qualquer matéria no mapa ao lado para destacar seus <strong>pré-requisitos</strong> e o que ela <strong>libera</strong>.
+          </div>
+          <div id="dfsDetail" style="display:none; flex-direction:column; gap:10px;">
+            <div>
+              <div class="selected-title" id="selCodeName"></div>
+              <div class="selected-sub" id="selDegrees"></div>
+            </div>
+            <div>
+              <div class="section-title" style="margin-bottom:5px;">Pré-requisitos (DFS⁻¹)</div>
+              <div class="chip-group" id="chipsPre"></div>
+            </div>
+            <div>
+              <div class="section-title" style="margin-bottom:5px;">Desbloqueia (DFS)</div>
+              <div class="chip-group" id="chipsDes"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Caminho mais curto (BFS)</span></div>
+          <div class="field">
+            <label for="bfsOrig">De</label>
+            <select id="bfsOrig"></select>
+          </div>
+          <div class="field">
+            <label for="bfsDest">Até</label>
+            <select id="bfsDest"></select>
+          </div>
+          <button type="button" id="btnBfs" class="primary btn-full">Traçar caminho</button>
+          <div id="bfsOut" class="bfs-result">Escolha duas matérias para ver o menor número de etapas.</div>
+        </div>
+      </div>
+
+      <div id="tab-ordem" class="tab-content">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statSemestres">4</div>
+            <div class="stat-lbl">Semestres mínimos</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statBipartido">Não</div>
+            <div class="stat-lbl">Bipartido (2 turnos)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statComp">1</div>
+            <div class="stat-lbl">Comp. conexas</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statScc">9</div>
+            <div class="stat-lbl">SCCs (Kosaraju)</div>
+          </div>
+        </div>
+
+        <div class="section-card" style="flex:1; min-height:0;">
+          <div class="section-title"><span>Ordem sugerida (Topológica)</span></div>
+          <div id="semGrid" class="sem-grid"></div>
+        </div>
+      </div>
+
+      <div id="tab-editar" class="tab-content">
+        <form class="section-card" id="formDisciplina">
+          <div class="section-title"><span>Nova disciplina</span></div>
+          <div class="field">
+            <label for="inpCod">Código</label>
+            <input id="inpCod" type="text" placeholder="Ex: RED1" maxlength="8" required />
+          </div>
+          <div class="field">
+            <label for="inpNome">Nome</label>
+            <input id="inpNome" type="text" placeholder="Ex: Redes de Computadores" maxlength="36" required />
+          </div>
+          <button type="submit" class="primary btn-full">Adicionar disciplina</button>
+        </form>
+
+        <form class="section-card" id="formAresta">
+          <div class="section-title"><span>Pré-requisito (A → B)</span></div>
+          <div class="field">
+            <label for="selOrig">Pré-requisito (A)</label>
+            <select id="selOrig"></select>
+          </div>
+          <div class="field">
+            <label for="selDest">Dependente (B)</label>
+            <select id="selDest"></select>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="primary">Adicionar</button>
+            <button type="button" id="btnRemAresta" class="danger-soft">Remover</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/graphRenderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

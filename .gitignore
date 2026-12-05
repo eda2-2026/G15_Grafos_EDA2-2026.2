@@ -1,0 +1,9 @@
+# Binarios e objetos em C
+backend/planejador
+backend/*.o
+backend/build/
+
+# Arquivos temporarios e sistema
+*.log
+.DS_Store
+Thumbs.db
