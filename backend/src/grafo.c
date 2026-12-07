@@ -70,6 +70,7 @@ void grafo_init(Grafo *g) {
     g->num_vertices = 0;
     for (int i = 0; i < MAX_VERTICES; i++) {
         g->disciplinas[i].ativo = false;
+        g->disciplinas[i].semestre = 1;
         g->disciplinas[i].codigo[0] = '\0';
         g->disciplinas[i].nome[0] = '\0';
         g->adj[i] = NULL;
@@ -130,6 +131,7 @@ int grafo_adicionar_disciplina(Grafo *g, const char *codigo, const char *nome) {
     g->disciplinas[id].codigo[MAX_CODIGO - 1] = '\0';
     strncpy(g->disciplinas[id].nome, nome, MAX_NOME - 1);
     g->disciplinas[id].nome[MAX_NOME - 1] = '\0';
+    g->disciplinas[id].semestre = 1;
     g->disciplinas[id].ativo = true;
 
     return id;
@@ -185,33 +187,113 @@ bool grafo_remover_prerequisito(Grafo *g, int origem, int destino) {
     return true;
 }
 
-// Monta a grade curricular padrao usada na demonstracao (9 disciplinas e 10 pre-requisitos)
+// Funcao auxiliar para cadastrar disciplina com o semestre recomendado do fluxograma
+static int adicionar_com_semestre(Grafo *g, const char *codigo, const char *nome, int semestre) {
+    int id = grafo_adicionar_disciplina(g, codigo, nome);
+    if (id >= 0 && semestre > 0) {
+        g->disciplinas[id].semestre = semestre;
+    }
+    return id;
+}
+
+// Monta a grade curricular de Engenharia de Software (41 disciplinas obrigatorias e 33 pre-requisitos)
 void grafo_carregar_exemplo(Grafo *g) {
     if (g == NULL) return;
 
     grafo_liberar(g);
     grafo_init(g);
 
-    int alg1 = grafo_adicionar_disciplina(g, "ALG1", "Algoritmos");
-    int mat1 = grafo_adicionar_disciplina(g, "MAT1", "Mat. Discreta");
-    int ed1  = grafo_adicionar_disciplina(g, "ED1",  "Est. de Dados I");
-    int ed2  = grafo_adicionar_disciplina(g, "ED2",  "Est. de Dados II");
-    int bd1  = grafo_adicionar_disciplina(g, "BD1",  "Banco de Dados");
-    int poo  = grafo_adicionar_disciplina(g, "POO",  "Orient. a Objetos");
-    int es1  = grafo_adicionar_disciplina(g, "ES1",  "Eng. de Software");
-    int ia   = grafo_adicionar_disciplina(g, "IA",   "Inteligencia Art.");
-    int comp = grafo_adicionar_disciplina(g, "COMP", "Compiladores");
+    // 1o semestre
+    int mat0025 = adicionar_com_semestre(g, "MAT0025", "Cálculo 1", 1);
+    (void)adicionar_com_semestre(g, "FG0161", "Engenharia e Ambiente", 1);
+    (void)adicionar_com_semestre(g, "FGA0166", "Desenho Industrial Assistido por Computador", 1);
+    (void)adicionar_com_semestre(g, "FGA0163", "Introdução à Engenharia", 1);
+    int cic0004 = adicionar_com_semestre(g, "CIC0004", "Algoritmo e Programação de Computadores", 1);
 
-    grafo_adicionar_prerequisito(g, alg1, ed1);
-    grafo_adicionar_prerequisito(g, alg1, poo);
-    grafo_adicionar_prerequisito(g, mat1, ed1);
-    grafo_adicionar_prerequisito(g, ed1,  ed2);
-    grafo_adicionar_prerequisito(g, ed1,  bd1);
-    grafo_adicionar_prerequisito(g, poo,  es1);
-    grafo_adicionar_prerequisito(g, bd1,  es1);
-    grafo_adicionar_prerequisito(g, ed2,  ia);
-    grafo_adicionar_prerequisito(g, ed2,  comp);
-    grafo_adicionar_prerequisito(g, mat1, ia);
+    // 2o semestre
+    int mat0026 = adicionar_com_semestre(g, "MAT0026", "Cálculo 2", 2);
+    int mat0031 = adicionar_com_semestre(g, "MAT0031", "Introdução à Álgebra Linear", 2);
+    int fga0157 = adicionar_com_semestre(g, "FGA0157", "Probabilidade e Estatística Aplicada à Engenharia", 2);
+    (void)adicionar_com_semestre(g, "IFD0171", "Física 1", 2);
+    (void)adicionar_com_semestre(g, "IFD0173", "Física 1 Experimental", 2);
+
+    // 3o semestre
+    int fga0133 = adicionar_com_semestre(g, "FGA0133", "Engenharia Econômica", 3);
+    int fga0160 = adicionar_com_semestre(g, "FGA0160", "Métodos Numéricos para Engenharia", 3);
+    int fga0158 = adicionar_com_semestre(g, "FGA0158", "Orientação a Objetos", 3);
+    (void)adicionar_com_semestre(g, "FGA0164", "Humanidades e Cidadania", 3);
+    int fga0071 = adicionar_com_semestre(g, "FGA0071", "Prática de Eletrônica Digital 1", 3);
+    int fga0073 = adicionar_com_semestre(g, "FGA0073", "Teoria de Eletrônica Digital 1", 3);
+    int fga0085 = adicionar_com_semestre(g, "FGA0085", "Matemática Discreta 1", 3);
+
+    // 4o semestre
+    int fga0108 = adicionar_com_semestre(g, "FGA0108", "Matemática Discreta 2", 4);
+    int fga0146 = adicionar_com_semestre(g, "FGA0146", "Estrutura de Dados 1", 4);
+    int fga0142 = adicionar_com_semestre(g, "FGA0142", "Fundamentos de Arquitetura de Computadores", 4);
+    int fga0184 = adicionar_com_semestre(g, "FGA0184", "Gestão da Produção e Qualidade", 4);
+    int fga0150 = adicionar_com_semestre(g, "FGA0150", "Projeto Integrador de Engenharia 1", 4);
+    int fga0138 = adicionar_com_semestre(g, "FGA0138", "Métodos de Desenvolvimento de Software", 4);
+
+    // 5o semestre
+    int fga0172 = adicionar_com_semestre(g, "FGA0172", "Requisitos de Software", 5);
+    int fga0137 = adicionar_com_semestre(g, "FGA0137", "Sistemas de Banco de Dados 1", 5);
+    int fga0003 = adicionar_com_semestre(g, "FGA0003", "Compiladores 1", 5);
+    int fga0030 = adicionar_com_semestre(g, "FGA0030", "Estruturas de Dados 2", 5);
+    int fga0173 = adicionar_com_semestre(g, "FGA0173", "Interação Humano Computador", 5);
+    int fga0170 = adicionar_com_semestre(g, "FGA0170", "Fundamentos de Sistemas Operacionais", 5);
+
+    // 6o semestre
+    int fga0208 = adicionar_com_semestre(g, "FGA0208", "Arquitetura e Desenho de Software", 6);
+    int fga0238 = adicionar_com_semestre(g, "FGA0238", "Testes de Software", 6);
+    int fga0060 = adicionar_com_semestre(g, "FGA0060", "Sistemas de Banco de Dados 2", 6);
+    int fga0211 = adicionar_com_semestre(g, "FGA0211", "Fundamentos de Redes de Computadores", 6);
+    int fga0278 = adicionar_com_semestre(g, "FGA0278", "Qualidade de Software 1", 6);
+
+    // 7o semestre
+    int fga0109 = adicionar_com_semestre(g, "FGA0109", "Fundamentos de Sistemas Embarcados", 7);
+    int fga0210 = adicionar_com_semestre(g, "FGA0210", "Paradigmas de Programação", 7);
+    int fga0244 = adicionar_com_semestre(g, "FGA0244", "Programação para Sistemas Paralelos e Distribuídos", 7);
+    int fga0242 = adicionar_com_semestre(g, "FGA0242", "Técnicas de Programação em Plataformas Emergentes", 7);
+
+    // 8o semestre
+    int fga0206 = adicionar_com_semestre(g, "FGA0206", "Engenharia de Produto de Software", 8);
+    int fga0240 = adicionar_com_semestre(g, "FGA0240", "Gerência de Configuração e Evolução de Software", 8);
+    int fga0250 = adicionar_com_semestre(g, "FGA0250", "Projeto Integrador de Engenharia 2", 8);
+
+    // Pre-requisitos (origem -> destino)
+    grafo_adicionar_prerequisito(g, mat0025, mat0026);
+    grafo_adicionar_prerequisito(g, mat0025, fga0157);
+    grafo_adicionar_prerequisito(g, mat0026, fga0160);
+    grafo_adicionar_prerequisito(g, cic0004, fga0158);
+    grafo_adicionar_prerequisito(g, mat0031, fga0071);
+    grafo_adicionar_prerequisito(g, mat0031, fga0073);
+    grafo_adicionar_prerequisito(g, fga0085, fga0108);
+    grafo_adicionar_prerequisito(g, cic0004, fga0146);
+    grafo_adicionar_prerequisito(g, fga0073, fga0142);
+    grafo_adicionar_prerequisito(g, fga0071, fga0142);
+    grafo_adicionar_prerequisito(g, fga0133, fga0184);
+    grafo_adicionar_prerequisito(g, fga0158, fga0138);
+    grafo_adicionar_prerequisito(g, fga0138, fga0172);
+    grafo_adicionar_prerequisito(g, fga0108, fga0137);
+    grafo_adicionar_prerequisito(g, fga0146, fga0003);
+    grafo_adicionar_prerequisito(g, fga0146, fga0030);
+    grafo_adicionar_prerequisito(g, fga0138, fga0173);
+    grafo_adicionar_prerequisito(g, fga0142, fga0170);
+    grafo_adicionar_prerequisito(g, fga0172, fga0208);
+    grafo_adicionar_prerequisito(g, fga0138, fga0238);
+    grafo_adicionar_prerequisito(g, fga0137, fga0060);
+    grafo_adicionar_prerequisito(g, fga0170, fga0211);
+    grafo_adicionar_prerequisito(g, fga0184, fga0278);
+    grafo_adicionar_prerequisito(g, fga0173, fga0278);
+    grafo_adicionar_prerequisito(g, fga0170, fga0109);
+    grafo_adicionar_prerequisito(g, fga0158, fga0210);
+    grafo_adicionar_prerequisito(g, fga0003, fga0210);
+    grafo_adicionar_prerequisito(g, fga0211, fga0244);
+    grafo_adicionar_prerequisito(g, fga0238, fga0242);
+    grafo_adicionar_prerequisito(g, fga0208, fga0242);
+    grafo_adicionar_prerequisito(g, fga0242, fga0206);
+    grafo_adicionar_prerequisito(g, fga0238, fga0240);
+    grafo_adicionar_prerequisito(g, fga0150, fga0250);
 }
 
 // Mostra no terminal cada disciplina, seus graus (entrada/saida) e quais materias ela libera

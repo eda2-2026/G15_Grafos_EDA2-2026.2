@@ -29,6 +29,7 @@ typedef struct AdjNode {
 typedef struct {
     char codigo[MAX_CODIGO];
     char nome[MAX_NOME];
+    int semestre;
     bool ativo;
 } Disciplina;
 
