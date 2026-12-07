@@ -4,12 +4,10 @@ function renderizarGrafoSVG({
   vertices,
   arestas,
   topo,
-  bip,
   selectedId,
   highlightPre,
   highlightDes,
   highlightBfsPath,
-  showBip,
   onSelectNode
 }) {
   const lanesLayer = document.getElementById("lanesLayer");
@@ -19,26 +17,41 @@ function renderizarGrafoSVG({
   edgesLayer.innerHTML = "";
   nodesLayer.innerHTML = "";
 
-  const W = 900, H = 540;
-  const cardW = 128, cardH = 52;
+  const svg = document.getElementById("graphSvg");
   const n = vertices.length;
   const pos = Array(n);
+
+  let W = 900;
+  let H = 540;
+  let cardW = 128;
+  let cardH = 52;
 
   if (topo.ehDag) {
     const grupos = {};
     for (let i = 0; i < n; i++) (grupos[topo.niveis[i]] ||= []).push(i);
     const sems = Object.keys(grupos).map(Number).sort((a, b) => a - b);
-    const padX = 48;
+    const maxNos = Math.max(1, ...sems.map(s => grupos[s].length));
+
+    cardW = n > 16 ? 124 : 128;
+    cardH = n > 16 ? 44 : 52;
+    const colGap = n > 16 ? 44 : 60;
+    const rowGap = n > 16 ? 12 : 18;
+    const padX = 36;
+
+    W = Math.max(900, padX * 2 + sems.length * (cardW + colGap));
+    H = Math.max(540, 82 + maxNos * (cardH + rowGap) + 64);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
     const colW = (W - padX * 2) / Math.max(1, sems.length);
 
     sems.forEach((sem, cIdx) => {
       const cx = padX + colW * cIdx + colW / 2;
 
       const lane = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      lane.setAttribute("x", padX + colW * cIdx + 8);
-      lane.setAttribute("y", 22);
-      lane.setAttribute("width", colW - 16);
-      lane.setAttribute("height", H - 82);
+      lane.setAttribute("x", padX + colW * cIdx + 6);
+      lane.setAttribute("y", 18);
+      lane.setAttribute("width", colW - 12);
+      lane.setAttribute("height", H - 76);
       lane.setAttribute("rx", 14);
       lane.setAttribute("fill", "rgba(255, 255, 255, 0.018)");
       lane.setAttribute("stroke", "rgba(148, 163, 184, 0.08)");
@@ -46,7 +59,7 @@ function renderizarGrafoSVG({
 
       const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
       lbl.setAttribute("x", cx);
-      lbl.setAttribute("y", 46);
+      lbl.setAttribute("y", 40);
       lbl.setAttribute("text-anchor", "middle");
       lbl.setAttribute("fill", "#64748b");
       lbl.setAttribute("font-size", "11");
@@ -56,15 +69,25 @@ function renderizarGrafoSVG({
       lanesLayer.appendChild(lbl);
 
       const nos = grupos[sem];
-      const stepY = (H - 150) / (nos.length + 1);
+      const areaTop = 58;
+      const areaBottom = H - 64;
+      const stepY = (areaBottom - areaTop) / (nos.length + 1);
       nos.forEach((id, rIdx) => {
-        pos[id] = { x: cx, y: 74 + stepY * (rIdx + 1) };
+        pos[id] = { x: cx, y: areaTop + stepY * (rIdx + 1) };
       });
     });
   } else {
+    cardW = n > 16 ? 116 : 128;
+    cardH = n > 16 ? 42 : 52;
+    const rx = Math.max(280, n * 12);
+    const ry = Math.max(185, n * 9);
+    W = rx * 2 + cardW + 80;
+    H = ry * 2 + cardH + 100;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
     for (let i = 0; i < n; i++) {
       const ang = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
-      pos[i] = { x: W / 2 + 280 * Math.cos(ang), y: H / 2 - 15 + 185 * Math.sin(ang) };
+      pos[i] = { x: W / 2 + rx * Math.cos(ang), y: H / 2 - 15 + ry * Math.sin(ang) };
     }
   }
 
@@ -111,10 +134,6 @@ function renderizarGrafoSVG({
     let stroke = "#334155";
     let sw = "1.6";
 
-    if (showBip && bip.bipartido) {
-      fill = bip.cores[id] === 0 ? "#12344d" : "#2e1d54";
-      stroke = bip.cores[id] === 0 ? "#22d3ee" : "#c084fc";
-    }
     if (highlightPre.has(id)) { fill = "#33220a"; stroke = "#fbbf24"; sw = "2"; }
     if (highlightDes.has(id)) { fill = "#0b2e26"; stroke = "#34d399"; sw = "2"; }
     if (highlightBfsPath.includes(id)) { stroke = "#a78bfa"; sw = "2.4"; }
@@ -152,6 +171,10 @@ function renderizarGrafoSVG({
     nameTxt.setAttribute("font-size", "10.5");
     nameTxt.textContent = v.nome.length > 16 ? v.nome.slice(0, 15) + "…" : v.nome;
 
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    title.textContent = `${v.codigo} — ${v.nome}`;
+
+    grp.appendChild(title);
     grp.appendChild(rect);
     grp.appendChild(codeTxt);
     grp.appendChild(nameTxt);

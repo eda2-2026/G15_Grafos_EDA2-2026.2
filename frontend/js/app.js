@@ -13,27 +13,82 @@ function carregarExemploLocal() {
   usandoBackend = false;
   backendAnalise = null;
   state.vertices = [
-    { id: 0, codigo: "ALG1", nome: "Algoritmos" },
-    { id: 1, codigo: "MAT1", nome: "Mat. Discreta" },
-    { id: 2, codigo: "ED1",  nome: "Est. de Dados I" },
-    { id: 3, codigo: "ED2",  nome: "Est. de Dados II" },
-    { id: 4, codigo: "BD1",  nome: "Banco de Dados" },
-    { id: 5, codigo: "POO",  nome: "Orient. a Objetos" },
-    { id: 6, codigo: "ES1",  nome: "Eng. de Software" },
-    { id: 7, codigo: "IA",   nome: "Inteligência Art." },
-    { id: 8, codigo: "COMP", nome: "Compiladores" }
+    { id: 0,  codigo: "MAT0025", nome: "Cálculo 1", semestre: 1 },
+    { id: 1,  codigo: "FG0161",  nome: "Engenharia e Ambiente", semestre: 1 },
+    { id: 2,  codigo: "FGA0166", nome: "Desenho Industrial Assistido por Computador", semestre: 1 },
+    { id: 3,  codigo: "FGA0163", nome: "Introdução à Engenharia", semestre: 1 },
+    { id: 4,  codigo: "CIC0004", nome: "Algoritmo e Programação de Computadores", semestre: 1 },
+    { id: 5,  codigo: "MAT0026", nome: "Cálculo 2", semestre: 2 },
+    { id: 6,  codigo: "MAT0031", nome: "Introdução à Álgebra Linear", semestre: 2 },
+    { id: 7,  codigo: "FGA0157", nome: "Probabilidade e Estatística Aplicada à Engenharia", semestre: 2 },
+    { id: 8,  codigo: "IFD0171", nome: "Física 1", semestre: 2 },
+    { id: 9,  codigo: "IFD0173", nome: "Física 1 Experimental", semestre: 2 },
+    { id: 10, codigo: "FGA0133", nome: "Engenharia Econômica", semestre: 3 },
+    { id: 11, codigo: "FGA0160", nome: "Métodos Numéricos para Engenharia", semestre: 3 },
+    { id: 12, codigo: "FGA0158", nome: "Orientação a Objetos", semestre: 3 },
+    { id: 13, codigo: "FGA0164", nome: "Humanidades e Cidadania", semestre: 3 },
+    { id: 14, codigo: "FGA0071", nome: "Prática de Eletrônica Digital 1", semestre: 3 },
+    { id: 15, codigo: "FGA0073", nome: "Teoria de Eletrônica Digital 1", semestre: 3 },
+    { id: 16, codigo: "FGA0085", nome: "Matemática Discreta 1", semestre: 3 },
+    { id: 17, codigo: "FGA0108", nome: "Matemática Discreta 2", semestre: 4 },
+    { id: 18, codigo: "FGA0146", nome: "Estrutura de Dados 1", semestre: 4 },
+    { id: 19, codigo: "FGA0142", nome: "Fundamentos de Arquitetura de Computadores", semestre: 4 },
+    { id: 20, codigo: "FGA0184", nome: "Gestão da Produção e Qualidade", semestre: 4 },
+    { id: 21, codigo: "FGA0150", nome: "Projeto Integrador de Engenharia 1", semestre: 4 },
+    { id: 22, codigo: "FGA0138", nome: "Métodos de Desenvolvimento de Software", semestre: 4 },
+    { id: 23, codigo: "FGA0172", nome: "Requisitos de Software", semestre: 5 },
+    { id: 24, codigo: "FGA0137", nome: "Sistemas de Banco de Dados 1", semestre: 5 },
+    { id: 25, codigo: "FGA0003", nome: "Compiladores 1", semestre: 5 },
+    { id: 26, codigo: "FGA0030", nome: "Estruturas de Dados 2", semestre: 5 },
+    { id: 27, codigo: "FGA0173", nome: "Interação Humano Computador", semestre: 5 },
+    { id: 28, codigo: "FGA0170", nome: "Fundamentos de Sistemas Operacionais", semestre: 5 },
+    { id: 29, codigo: "FGA0208", nome: "Arquitetura e Desenho de Software", semestre: 6 },
+    { id: 30, codigo: "FGA0238", nome: "Testes de Software", semestre: 6 },
+    { id: 31, codigo: "FGA0060", nome: "Sistemas de Banco de Dados 2", semestre: 6 },
+    { id: 32, codigo: "FGA0211", nome: "Fundamentos de Redes de Computadores", semestre: 6 },
+    { id: 33, codigo: "FGA0278", nome: "Qualidade de Software 1", semestre: 6 },
+    { id: 34, codigo: "FGA0109", nome: "Fundamentos de Sistemas Embarcados", semestre: 7 },
+    { id: 35, codigo: "FGA0210", nome: "Paradigmas de Programação", semestre: 7 },
+    { id: 36, codigo: "FGA0244", nome: "Programação para Sistemas Paralelos e Distribuídos", semestre: 7 },
+    { id: 37, codigo: "FGA0242", nome: "Técnicas de Programação em Plataformas Emergentes", semestre: 7 },
+    { id: 38, codigo: "FGA0206", nome: "Engenharia de Produto de Software", semestre: 8 },
+    { id: 39, codigo: "FGA0240", nome: "Gerência de Configuração e Evolução de Software", semestre: 8 },
+    { id: 40, codigo: "FGA0250", nome: "Projeto Integrador de Engenharia 2", semestre: 8 }
   ];
   state.arestas = [
-    { origem: 0, destino: 2 },
-    { origem: 0, destino: 5 },
-    { origem: 1, destino: 2 },
-    { origem: 2, destino: 3 },
-    { origem: 2, destino: 4 },
-    { origem: 5, destino: 6 },
-    { origem: 4, destino: 6 },
-    { origem: 3, destino: 7 },
-    { origem: 3, destino: 8 },
-    { origem: 1, destino: 7 }
+    { origem: 0,  destino: 5  },
+    { origem: 0,  destino: 7  },
+    { origem: 5,  destino: 11 },
+    { origem: 4,  destino: 12 },
+    { origem: 6,  destino: 14 },
+    { origem: 6,  destino: 15 },
+    { origem: 16, destino: 17 },
+    { origem: 4,  destino: 18 },
+    { origem: 15, destino: 19 },
+    { origem: 14, destino: 19 },
+    { origem: 10, destino: 20 },
+    { origem: 12, destino: 22 },
+    { origem: 22, destino: 23 },
+    { origem: 17, destino: 24 },
+    { origem: 18, destino: 25 },
+    { origem: 18, destino: 26 },
+    { origem: 22, destino: 27 },
+    { origem: 19, destino: 28 },
+    { origem: 23, destino: 29 },
+    { origem: 22, destino: 30 },
+    { origem: 24, destino: 31 },
+    { origem: 28, destino: 32 },
+    { origem: 20, destino: 33 },
+    { origem: 27, destino: 33 },
+    { origem: 28, destino: 34 },
+    { origem: 12, destino: 35 },
+    { origem: 25, destino: 35 },
+    { origem: 32, destino: 36 },
+    { origem: 30, destino: 37 },
+    { origem: 29, destino: 37 },
+    { origem: 37, destino: 38 },
+    { origem: 30, destino: 39 },
+    { origem: 21, destino: 40 }
   ];
   limparFoco();
 }
@@ -49,8 +104,6 @@ function aplicarEstadoBackend(dados) {
     ehDag: typeof dados.eh_dag === "boolean" ? dados.eh_dag : null,
     ordem: Array.isArray(dados.topologica) ? dados.topologica : null,
     niveis: Array.isArray(dados.niveis) ? dados.niveis : null,
-    bipartido: typeof dados.bipartido === "boolean" ? dados.bipartido : null,
-    cores: Array.isArray(dados.cores) ? dados.cores : null,
     numComp: typeof dados.componentes_conexas === "number" ? dados.componentes_conexas : null,
     numScc: typeof dados.num_scc === "number" ? dados.num_scc : null,
     scc: Array.isArray(dados.scc) ? dados.scc : null
@@ -98,7 +151,10 @@ function montarListas() {
 
 function calcularTopologica(g) {
   const inDeg = [...g.inDeg];
-  const niveis = Array(g.n).fill(1);
+  const niveis = Array.from({ length: g.n }, (_, i) => {
+    const sem = state.vertices[i]?.semestre;
+    return typeof sem === "number" && sem > 0 ? sem : 1;
+  });
   const fila = [];
   for (let i = 0; i < g.n; i++) if (inDeg[i] === 0) fila.push(i);
   const ordem = [];
@@ -112,27 +168,6 @@ function calcularTopologica(g) {
     }
   }
   return { ehDag: ordem.length === g.n, ordem, niveis };
-}
-
-function calcularBipartido(g) {
-  const cores = Array(g.n).fill(-1);
-  for (let s = 0; s < g.n; s++) {
-    if (cores[s] !== -1) continue;
-    cores[s] = 0;
-    const fila = [s];
-    while (fila.length) {
-      const u = fila.shift();
-      for (const v of [...g.adj[u], ...g.rev[u]]) {
-        if (cores[v] === -1) {
-          cores[v] = 1 - cores[u];
-          fila.push(v);
-        } else if (cores[v] === cores[u]) {
-          return { bipartido: false, cores };
-        }
-      }
-    }
-  }
-  return { bipartido: true, cores };
 }
 
 function calcularKosaraju(g) {
@@ -212,21 +247,17 @@ function dfsLista(listas, start) {
 // Atualizacao da interface
 function obterAnalises(g) {
   const topoLocal = calcularTopologica(g);
-  const bipLocal = calcularBipartido(g);
   const kosLocal = calcularKosaraju(g);
   const compLocal = calcularComponentesConexas(g);
 
   if (!usandoBackend || !backendAnalise) {
-    return { topo: topoLocal, bip: bipLocal, kos: kosLocal, numComp: compLocal };
+    return { topo: topoLocal, kos: kosLocal, numComp: compLocal };
   }
 
   return {
     topo: (backendAnalise.ehDag !== null && backendAnalise.ordem && backendAnalise.niveis)
       ? { ehDag: backendAnalise.ehDag, ordem: backendAnalise.ordem, niveis: backendAnalise.niveis }
       : topoLocal,
-    bip: (backendAnalise.bipartido !== null && backendAnalise.cores)
-      ? { bipartido: backendAnalise.bipartido, cores: backendAnalise.cores }
-      : bipLocal,
     kos: (backendAnalise.numScc !== null && backendAnalise.scc)
       ? { numScc: backendAnalise.numScc, scc: backendAnalise.scc }
       : kosLocal,
@@ -324,7 +355,7 @@ async function selecionarNo(id) {
 function atualizarTudo() {
   popularSelects();
   const g = montarListas();
-  const { topo, bip, kos, numComp } = obterAnalises(g);
+  const { topo, kos, numComp } = obterAnalises(g);
   const maxSem = topo.ehDag && topo.niveis.length ? Math.max(1, ...topo.niveis) : 0;
 
   const badge = document.getElementById("statusDag");
@@ -338,7 +369,6 @@ function atualizarTudo() {
   }
 
   document.getElementById("statSemestres").textContent = topo.ehDag ? maxSem : "—";
-  document.getElementById("statBipartido").textContent = bip.bipartido ? "Sim" : "Não";
   document.getElementById("statComp").textContent = numComp;
   document.getElementById("statScc").textContent = kos.numScc;
 
@@ -382,12 +412,10 @@ function atualizarTudo() {
     vertices: state.vertices,
     arestas: state.arestas,
     topo,
-    bip,
     selectedId,
     highlightPre,
     highlightDes,
     highlightBfsPath,
-    showBip: document.getElementById("chkBipartite").checked,
     onSelectNode: selecionarNo
   });
 }
@@ -417,16 +445,6 @@ document.getElementById("btnReset").onclick = async () => {
     }
   }
   carregarExemploLocal();
-};
-
-document.getElementById("chkBipartite").onchange = (e) => {
-  const { bip } = obterAnalises(montarListas());
-  if (e.target.checked && !bip.bipartido) {
-    e.target.checked = false;
-    alert("Esta grade possui ciclo ímpar, então não é possível dividir em 2 turnos sem dependência direta no mesmo turno.");
-    return;
-  }
-  atualizarTudo();
 };
 
 document.getElementById("btnBfs").onclick = async () => {
