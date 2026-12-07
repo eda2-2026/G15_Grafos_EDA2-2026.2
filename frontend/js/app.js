@@ -104,9 +104,7 @@ function aplicarEstadoBackend(dados) {
     ehDag: typeof dados.eh_dag === "boolean" ? dados.eh_dag : null,
     ordem: Array.isArray(dados.topologica) ? dados.topologica : null,
     niveis: Array.isArray(dados.niveis) ? dados.niveis : null,
-    numComp: typeof dados.componentes_conexas === "number" ? dados.componentes_conexas : null,
-    numScc: typeof dados.num_scc === "number" ? dados.num_scc : null,
-    scc: Array.isArray(dados.scc) ? dados.scc : null
+    numComp: typeof dados.componentes_conexas === "number" ? dados.componentes_conexas : null
   };
   usandoBackend = true;
 }
@@ -170,28 +168,6 @@ function calcularTopologica(g) {
   return { ehDag: ordem.length === g.n, ordem, niveis };
 }
 
-function calcularKosaraju(g) {
-  const vis = Array(g.n).fill(false);
-  const pilha = [];
-  const dfs1 = (u) => {
-    vis[u] = true;
-    for (const v of g.adj[u]) if (!vis[v]) dfs1(v);
-    pilha.push(u);
-  };
-  for (let i = 0; i < g.n; i++) if (!vis[i]) dfs1(i);
-
-  const scc = Array(g.n).fill(-1);
-  let numScc = 0;
-  const dfs2 = (u, id) => {
-    scc[u] = id;
-    for (const v of g.rev[u]) if (scc[v] === -1) dfs2(v, id);
-  };
-  for (let i = pilha.length - 1; i >= 0; i--) {
-    if (scc[pilha[i]] === -1) dfs2(pilha[i], numScc++);
-  }
-  return { numScc, scc };
-}
-
 function calcularComponentesConexas(g) {
   const comp = Array(g.n).fill(-1);
   let num = 0;
@@ -247,20 +223,16 @@ function dfsLista(listas, start) {
 // Atualizacao da interface
 function obterAnalises(g) {
   const topoLocal = calcularTopologica(g);
-  const kosLocal = calcularKosaraju(g);
   const compLocal = calcularComponentesConexas(g);
 
   if (!usandoBackend || !backendAnalise) {
-    return { topo: topoLocal, kos: kosLocal, numComp: compLocal };
+    return { topo: topoLocal, numComp: compLocal };
   }
 
   return {
     topo: (backendAnalise.ehDag !== null && backendAnalise.ordem && backendAnalise.niveis)
       ? { ehDag: backendAnalise.ehDag, ordem: backendAnalise.ordem, niveis: backendAnalise.niveis }
       : topoLocal,
-    kos: (backendAnalise.numScc !== null && backendAnalise.scc)
-      ? { numScc: backendAnalise.numScc, scc: backendAnalise.scc }
-      : kosLocal,
     numComp: backendAnalise.numComp !== null ? backendAnalise.numComp : compLocal
   };
 }
@@ -355,7 +327,7 @@ async function selecionarNo(id) {
 function atualizarTudo() {
   popularSelects();
   const g = montarListas();
-  const { topo, kos, numComp } = obterAnalises(g);
+  const { topo, numComp } = obterAnalises(g);
   const maxSem = topo.ehDag && topo.niveis.length ? Math.max(1, ...topo.niveis) : 0;
 
   const badge = document.getElementById("statusDag");
@@ -370,20 +342,13 @@ function atualizarTudo() {
 
   document.getElementById("statSemestres").textContent = topo.ehDag ? maxSem : "—";
   document.getElementById("statComp").textContent = numComp;
-  document.getElementById("statScc").textContent = kos.numScc;
 
   const semGrid = document.getElementById("semGrid");
   semGrid.innerHTML = "";
   if (!topo.ehDag) {
-    const gruposScc = {};
-    kos.scc.forEach((s, i) => {
-      if (state.vertices[i]) (gruposScc[s] ||= []).push(state.vertices[i].codigo);
-    });
-    const ciclos = Object.values(gruposScc).filter(a => a.length > 1);
     semGrid.innerHTML = `<div class="bfs-result" style="border-color: rgba(248,113,113,0.4); color: var(--danger);">
       <strong>Ciclo encontrado!</strong><br>
-      Remova uma dependência em ciclo para gerar os semestres.<br>
-      ${ciclos.length ? `<br>Envolvidas: ${ciclos.map(c => c.join(" ↔ ")).join(", ")}` : ""}
+      Remova uma dependência em ciclo na aba <strong>Editar</strong> para gerar a ordem por semestres.
     </div>`;
   } else {
     for (let s = 1; s <= maxSem; s++) {

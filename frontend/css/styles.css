@@ -253,7 +253,7 @@ aside {
   justify-content: space-between;
 }
 
-.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; }
 .stat-val { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.2; }
 .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
