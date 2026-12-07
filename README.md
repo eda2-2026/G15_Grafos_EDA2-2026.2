@@ -54,8 +54,6 @@ xdg-open frontend/index.html
 | **Explorar disciplina (DFS)** | Ao clicar em uma matéria, destaca todos os **pré-requisitos diretos e indiretos** (DFS no grafo transposto) e tudo o que ela **desbloqueia** (DFS no grafo normal) |
 | **Caminho mais curto (BFS)** | Calcula o trajeto com o **menor número de etapas** entre duas disciplinas e destaca o caminho no grafo |
 | **Validação de DAG e Ciclos** | Detecta automaticamente dependências circulares impossíveis (`A → B → A`) e alerta no cabeçalho |
-| **Componentes Fortemente Conexas** | Quando há ciclo, usa **Kosaraju** para apontar exatamente quais matérias estão presas em dependência mútua |
-| **Divisão em 2 Turnos (Bipartição)** | Testa via **2-coloração BFS** se é possível dividir a grade em 2 turnos sem dependência direta no mesmo turno |
 | **Edição da grade** | Permite adicionar novas disciplinas, criar ou remover pré-requisitos e restaurar a grade de exemplo |
 | **Interface em tela única** | Layout fixo (`100dvh`, sem scroll na página) com painel lateral dividido em 3 abas (*Explorar*, *Semestres* e *Editar*) |
 
@@ -68,7 +66,7 @@ O problema é modelado como um **grafo direcionado não ponderado** $G = (V, E)$
 1. **Vértices ($V$):** Cada vértice representa uma disciplina (`codigo`, `nome`).
 2. **Arestas direcionadas ($E$):** Uma aresta $(u, v)$ indica que a disciplina $u$ é **pré-requisito** de $v$.
 3. **Lista de Adjacência (`adj`):** Representação principal escolhida por ser mais econômica em memória ($O(n + m)$), já que cada disciplina possui poucos pré-requisitos diretos.
-4. **Grafo Transposto (`adj_rev`):** Mantido em paralelo com as arestas invertidas, permitindo consultar todos os pré-requisitos de uma disciplina em $O(n + m)$ e executar a segunda passada do algoritmo de Kosaraju diretamente.
+4. **Grafo Transposto (`adj_rev`):** Mantido em paralelo com as arestas invertidas, permitindo consultar todos os pré-requisitos de uma disciplina em $O(n + m)$.
 5. **Graus (`in-degree` / `out-degree`):** Indicam, respectivamente, quantos pré-requisitos diretos uma matéria exige e quantas matérias ela libera diretamente.
 
 ---
@@ -82,9 +80,7 @@ Todos os algoritmos utilizados seguem estritamente o conteúdo do Capítulo 3 da
 | **Lista de Adjacência e Graus** | 3.1 | `grafo.c` | Armazenamento da grade e resumo da disciplina | Economiza memória em grafos esparsos e fornece pré-requisitos/desbloqueios diretos. |
 | **BFS — Menor Caminho** | 3.2 | `bfs.c` | Aba *Explorar* (*Caminho mais curto*) | Em grafos não ponderados, garante o menor número de etapas entre duas disciplinas. |
 | **BFS — Componentes Conexas** | 3.2 | `bfs.c` | Aba *Semestres* (métrica de conectividade) | Verifica se a grade forma um bloco único ou possui trilhas isoladas. |
-| **Teste de Bipartição (2-Coloração)** | 3.4 | `bipartido.c` | Botão *Ver 2 turnos* no mapa | Verifica se é possível dividir as disciplinas em 2 turnos sem dependência direta no mesmo turno. |
 | **DFS — Alcançabilidade e Ciclos** | 3.2 / 3.5 / 3.6 | `dfs.c` | Clique em uma disciplina e validação do topo | Encontra pré-requisitos (transposto), desbloqueios (normal) e detecta ciclos direcionados. |
-| **Kosaraju (SCC)** | 3.5 | `kosaraju.c` | Alerta de erro na aba *Semestres* | Identifica exatamente quais disciplinas estão presas em ciclos de dependência mútua. |
 | **Ordenação Topológica (Kahn)** | 3.6 | `topologica.c` | Aba *Semestres* e colunas do grafo | Gera uma ordem válida de matrícula e calcula o semestre mínimo de cada disciplina (DAG). |
 
 ---
@@ -97,9 +93,7 @@ Sendo $n = |V|$ o número de disciplinas e $m = |E|$ o número de pré-requisito
 |---|:---:|:---:|
 | **Inserção / Remoção de aresta** | $O(\text{grau}(u))$ | $O(1)$ |
 | **BFS (Menor caminho / Componentes conexas)** | $O(n + m)$ | $O(n)$ |
-| **Teste de Bipartição (2-coloração via BFS)** | $O(n + m)$ | $O(n)$ |
 | **DFS (Pré-requisitos / Desbloqueios / Ciclos)** | $O(n + m)$ | $O(n)$ |
-| **Kosaraju (Componentes Fortemente Conexas)** | $O(n + m)$ | $O(n)$ |
 | **Ordenação Topológica (Kahn + Semestres)** | $O(n + m)$ | $O(n)$ |
 
 ---
@@ -122,9 +116,7 @@ G15_Grafos_EDA2-2026.2/
 │       ├── main.c              # Ponto de entrada: conecta todos os módulos (CLI e --server)
 │       ├── grafo.c             # Lista de adjacência, grafo transposto e graus (3.1)
 │       ├── bfs.c               # Menor caminho em etapas + componentes conexas (3.2)
-│       ├── bipartido.c         # Teste de bipartição / 2-coloração via BFS (3.4)
 │       ├── dfs.c               # Alcançabilidade (pré-requisitos/desbloqueios) e ciclos
-│       ├── kosaraju.c          # Componentes fortemente conexas - SCC (3.5)
 │       ├── topologica.c        # Ordenação topológica (Kahn) + semestre mínimo (3.6)
 │       └── servidor.c          # Micro-servidor HTTP em C (API JSON para o frontend)
 └── frontend/
@@ -138,8 +130,8 @@ G15_Grafos_EDA2-2026.2/
 ```
 
 > **Separação Arquitetural e Divisão da Dupla:** Cada algoritmo do backend vive em seu próprio arquivo `.c`, conectado pelos contratos em `backend/include/`.
-> * **Maria Eduarda:** `grafo.c`, `bfs.c`, `bipartido.c` + toda a camada `frontend/` (`index.html`, `styles.css`, `api.js`, `graphRenderer.js`, `app.js`).
-> * **Pedro Lucas:** `dfs.c`, `topologica.c`, `kosaraju.c` + integração do backend (`servidor.c`, `main.c`, `Makefile`).
+> * **Maria Eduarda:** `grafo.c`, `bfs.c` + toda a camada `frontend/` (`index.html`, `styles.css`, `api.js`, `graphRenderer.js`, `app.js`).
+> * **Pedro Lucas:** `dfs.c`, `topologica.c` + integração do backend (`servidor.c`, `main.c`, `Makefile`).
 
 ---
 
