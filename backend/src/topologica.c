@@ -3,11 +3,15 @@
 #include "algoritmos.h"
 #include <stddef.h>
 
-// Gera uma ordem topologica valida usando o algoritmo de Kahn e calcula o semestre
-// minimo de cada disciplina (1 para materias sem pre-requisitos, max(sem[u] + 1) nos demais).
-// Retorna true se todos os vertices ativos foram ordenados (DAG valido), ou false se houver ciclo.
+// Nucleo do algoritmo de Kahn.
+// Se respeitar_fluxograma == true, parte do semestre recomendado da disciplina;
+// se false, parte tudo do 1o semestre (Kahn puro / menor numero de semestres possivel).
 // Complexidade: O(V + E).
-bool grafo_ordenacao_topologica(const Grafo *g, int ordem_out[], int *tam_out, int nivel_semestre_out[]) {
+static bool kahn_executar(const Grafo *g,
+                          bool respeitar_fluxograma,
+                          int ordem_out[],
+                          int *tam_out,
+                          int nivel_semestre_out[]) {
     if (tam_out != NULL) {
         *tam_out = 0;
     }
@@ -32,7 +36,9 @@ bool grafo_ordenacao_topologica(const Grafo *g, int ordem_out[], int *tam_out, i
 
         total_ativos++;
         grau_restante[i] = g->grau_entrada[i];
-        nivel_local[i] = (g->disciplinas[i].semestre > 0) ? g->disciplinas[i].semestre : 1;
+        nivel_local[i] = (respeitar_fluxograma && g->disciplinas[i].semestre > 0)
+            ? g->disciplinas[i].semestre
+            : 1;
 
         if (grau_restante[i] == 0) {
             fila[fim++] = i;
@@ -80,4 +86,14 @@ bool grafo_ordenacao_topologica(const Grafo *g, int ordem_out[], int *tam_out, i
 
     // Se algum vertice ativo ficou de fora da fila, existe pelo menos um ciclo no grafo.
     return ordenados == total_ativos;
+}
+
+// Ordenacao topologica respeitando o semestre recomendado do fluxograma.
+bool grafo_ordenacao_topologica(const Grafo *g, int ordem_out[], int *tam_out, int nivel_semestre_out[]) {
+    return kahn_executar(g, true, ordem_out, tam_out, nivel_semestre_out);
+}
+
+// Ordenacao topologica pura (Kahn): ignora o fluxograma e calcula o menor semestre real possivel.
+bool grafo_ordenacao_topologica_minima(const Grafo *g, int ordem_out[], int *tam_out, int nivel_semestre_out[]) {
+    return kahn_executar(g, false, ordem_out, tam_out, nivel_semestre_out);
 }

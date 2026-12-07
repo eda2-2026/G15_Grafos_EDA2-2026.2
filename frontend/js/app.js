@@ -8,6 +8,7 @@ let selectedId = null;
 let highlightBfsPath = [];
 let highlightPre = new Set();
 let highlightDes = new Set();
+let usarTopoPura = false;
 
 function carregarExemploLocal() {
   usandoBackend = false;
@@ -104,6 +105,7 @@ function aplicarEstadoBackend(dados) {
     ehDag: typeof dados.eh_dag === "boolean" ? dados.eh_dag : null,
     ordem: Array.isArray(dados.topologica) ? dados.topologica : null,
     niveis: Array.isArray(dados.niveis) ? dados.niveis : null,
+    niveisMin: Array.isArray(dados.niveis_min) ? dados.niveis_min : null,
     numComp: typeof dados.componentes_conexas === "number" ? dados.componentes_conexas : null
   };
   usandoBackend = true;
@@ -147,11 +149,11 @@ function montarListas() {
   return { n, adj, rev, inDeg, outDeg };
 }
 
-function calcularTopologica(g) {
+function calcularTopologica(g, respeitarFluxograma = true) {
   const inDeg = [...g.inDeg];
   const niveis = Array.from({ length: g.n }, (_, i) => {
     const sem = state.vertices[i]?.semestre;
-    return typeof sem === "number" && sem > 0 ? sem : 1;
+    return respeitarFluxograma && typeof sem === "number" && sem > 0 ? sem : 1;
   });
   const fila = [];
   for (let i = 0; i < g.n; i++) if (inDeg[i] === 0) fila.push(i);
@@ -222,16 +224,17 @@ function dfsLista(listas, start) {
 
 // Atualizacao da interface
 function obterAnalises(g) {
-  const topoLocal = calcularTopologica(g);
+  const topoLocal = calcularTopologica(g, !usarTopoPura);
   const compLocal = calcularComponentesConexas(g);
 
   if (!usandoBackend || !backendAnalise) {
     return { topo: topoLocal, numComp: compLocal };
   }
 
+  const niveisBackend = usarTopoPura ? backendAnalise.niveisMin : backendAnalise.niveis;
   return {
-    topo: (backendAnalise.ehDag !== null && backendAnalise.ordem && backendAnalise.niveis)
-      ? { ehDag: backendAnalise.ehDag, ordem: backendAnalise.ordem, niveis: backendAnalise.niveis }
+    topo: (backendAnalise.ehDag !== null && backendAnalise.ordem && niveisBackend)
+      ? { ehDag: backendAnalise.ehDag, ordem: backendAnalise.ordem, niveis: niveisBackend }
       : topoLocal,
     numComp: backendAnalise.numComp !== null ? backendAnalise.numComp : compLocal
   };
@@ -396,6 +399,11 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 });
 
 document.getElementById("btnLimparSelecao").onclick = limparFoco;
+
+document.getElementById("toggleTopoPura").onchange = (e) => {
+  usarTopoPura = e.target.checked;
+  atualizarTudo();
+};
 
 document.getElementById("btnReset").onclick = async () => {
   if (usandoBackend) {

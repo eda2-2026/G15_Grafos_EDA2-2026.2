@@ -28,5 +28,6 @@ bool grafo_detectar_ciclo(const Grafo *g);
 
 // Secao 3.6 - DAG e Ordenacao Topologica (topologica.c - Pedro Lucas)
 bool grafo_ordenacao_topologica(const Grafo *g, int ordem_out[], int *tam_out, int nivel_semestre_out[]);
+bool grafo_ordenacao_topologica_minima(const Grafo *g, int ordem_out[], int *tam_out, int nivel_semestre_out[]);
 
 #endif

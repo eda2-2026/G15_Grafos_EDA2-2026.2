@@ -358,10 +358,12 @@ static void responder_estado(socket_t sock, const Grafo *g) {
     int ordem[MAX_VERTICES];
     int tam_topo = 0;
     int niveis[MAX_VERTICES];
+    int niveis_min[MAX_VERTICES];
     int comp[MAX_VERTICES];
 
     bool tem_ciclo = grafo_detectar_ciclo(g);
     bool topo_ok = grafo_ordenacao_topologica(g, ordem, &tam_topo, niveis);
+    grafo_ordenacao_topologica_minima(g, NULL, NULL, niveis_min);
     bool eh_dag = (!tem_ciclo && topo_ok);
     int num_comp = bfs_componentes_conexas(g, comp);
 
@@ -401,6 +403,8 @@ static void responder_estado(socket_t sock, const Grafo *g) {
     jbuf_append_int_array(&b, ordem, tam_topo);
     jbuf_append(&b, ",\"niveis\":");
     jbuf_append_int_array(&b, niveis, g->num_vertices);
+    jbuf_append(&b, ",\"niveis_min\":");
+    jbuf_append_int_array(&b, niveis_min, g->num_vertices);
     jbuf_appendf(&b, ",\"componentes_conexas\":%d}", num_comp);
 
     enviar_resposta_http(sock, 200, "OK", b.dados);
