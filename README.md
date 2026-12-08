@@ -5,13 +5,13 @@ Trabalho 4 da disciplina Estrutura de Dados 2, semestre 2026.2.
 
 Este projeto foi desenvolvido para o Trabalho 4 de **Estrutura de Dados 2**, com o objetivo de aplicar de forma prática, visual e interativa os conceitos e algoritmos de **grafos não ponderados** (Capítulo 3).
 
-O sistema modela a grade curricular de um curso como um **grafo direcionado**, no qual os **vértices** representam disciplinas e as **arestas** (`A → B`) representam pré-requisitos. A lógica dos algoritmos de grafos é implementada em **C** (backend modularizado por algoritmo) e consumida por uma interface **web interativa** (HTML/CSS/JS puro com renderização SVG em tela única).
+O sistema modela a grade curricular de um curso — trazendo por padrão as **41 disciplinas obrigatórias e 33 pré-requisitos** de **Engenharia de Software (UnB/FGA)** — como um **grafo direcionado**, no qual os **vértices** representam disciplinas e as **arestas** (`A → B`) representam pré-requisitos. A lógica dos algoritmos de grafos é implementada em **C** (backend modularizado por algoritmo) e consumida por uma interface **web interativa** (HTML/CSS/JS puro com renderização SVG em tela única).
 
 ---
 
 ## Vídeo de apresentação
 
-**Link do vídeo:** *(Em breve — link do YouTube será adicionado após a gravação)*
+**Link do vídeo:** [Assista à apresentação no YouTube](https://youtu.be/HYkIcn3HlBA)
 
 ---
 
@@ -36,7 +36,7 @@ O executável `./planejador` suporta dois modos:
 ```
 
 ### 2. Frontend Web
-Basta abrir o arquivo `frontend/index.html` diretamente no navegador — nenhuma instalação ou dependência externa é necessária:
+Você pode acessar a versão publicada diretamente pelo **GitHub Pages** em [eda2-2026.github.io/G15_Grafos_EDA2-2026.2](https://eda2-2026.github.io/G15_Grafos_EDA2-2026.2/), ou abrir o arquivo `frontend/index.html` localmente no navegador (conectando automaticamente ao servidor C em `localhost:8080`):
 
 ```bash
 xdg-open frontend/index.html
@@ -50,7 +50,7 @@ xdg-open frontend/index.html
 
 | Funcionalidade | Descrição |
 |---|---|
-| **Mapa interativo por semestres** | Organiza automaticamente as disciplinas em colunas de semestre (camadas topológicas) com curvas suaves em SVG |
+| **Mapa interativo por semestres** | Organiza automaticamente as disciplinas em colunas de semestre com curvas suaves em SVG — permitindo alternar entre o **fluxograma recomendado (8 semestres)** e a **Ordem Topológica pura via Kahn (7 semestres mínimos)** |
 | **Explorar disciplina (DFS)** | Ao clicar em uma matéria, destaca todos os **pré-requisitos diretos e indiretos** (DFS no grafo transposto) e tudo o que ela **desbloqueia** (DFS no grafo normal) |
 | **Caminho mais curto (BFS)** | Calcula o trajeto com o **menor número de etapas** entre duas disciplinas e destaca o caminho no grafo |
 | **Validação de DAG e Ciclos** | Detecta automaticamente dependências circulares impossíveis (`A → B → A`) e alerta no cabeçalho |
@@ -63,7 +63,7 @@ xdg-open frontend/index.html
 
 O problema é modelado como um **grafo direcionado não ponderado** $G = (V, E)$, onde $n = |V|$ e $m = |E|$:
 
-1. **Vértices ($V$):** Cada vértice representa uma disciplina (`codigo`, `nome`).
+1. **Vértices ($V$):** Cada vértice representa uma disciplina (`codigo`, `nome`, `semestre`).
 2. **Arestas direcionadas ($E$):** Uma aresta $(u, v)$ indica que a disciplina $u$ é **pré-requisito** de $v$.
 3. **Lista de Adjacência (`adj`):** Representação principal escolhida por ser mais econômica em memória ($O(n + m)$), já que cada disciplina possui poucos pré-requisitos diretos.
 4. **Grafo Transposto (`adj_rev`):** Mantido em paralelo com as arestas invertidas, permitindo consultar todos os pré-requisitos de uma disciplina em $O(n + m)$.
@@ -104,8 +104,7 @@ Sendo $n = |V|$ o número de disciplinas e $m = |E|$ o número de pré-requisito
 G15_Grafos_EDA2-2026.2/
 ├── README.md                   # Documentação completa do projeto
 ├── .gitignore                  # Arquivos ignorados pelo Git
-├── docs/
-│   └── RELATORIO_IDEIA.md      # Resumo da proposta e algoritmos
+├── screenshots/                # Capturas de tela da interface web e CLI
 ├── backend/
 │   ├── Makefile                # Compilação unificada de todos os módulos em C
 │   ├── include/
@@ -137,7 +136,17 @@ G15_Grafos_EDA2-2026.2/
 
 ## 📸 Capturas de tela
 
-*(Capturas da interface serão adicionadas em `screenshots/` após a integração final.)*
+### Fluxograma completo (8 semestres) — DFS (pré-requisitos e desbloqueios)
+![Fluxograma com DFS em FGA0073](screenshots/01_fluxograma_dfs.jpg)
+
+### Caminho mais curto entre disciplinas — BFS (`CIC0004 → FGA0240`, 4 etapas)
+![Caminho mais curto BFS](screenshots/02_fluxograma_bfs.jpg)
+
+### Ordem Topológica pura (7 semestres · Backend C) — BFS + DFS + Caminho Crítico (`FGA0206`)
+![Ordem Topológica pura comparando BFS e DFS em FGA0206](screenshots/03_topologica_pura_bfs_dfs.jpg)
+
+### Interface de Terminal (CLI em C) — Menu interativo e Lista de Adjacência com graus
+![Interface CLI em C mostrando Lista de Adjacência e graus](screenshots/04_cli_lista_adjacencia.jpg)
 
 ---
 
@@ -156,4 +165,4 @@ G15_Grafos_EDA2-2026.2/
 ## Referências
 
 - **KLEINBERG, Jon; TARDOS, Éva.** *Algorithm Design*. Pearson-Addison Wesley, 2005. Chapter 3: Graphs (Slides por Kevin Wayne).
-- **CORMEN, Thomas H. et al.** *Algoritmos: teoria e prática*. 3. ed. Rio de Janeiro: Elsevier, 2012. Parte VI: Algoritmos em Grafos (Capítulos 22).
+- **CORMEN, Thomas H. et al.** *Algoritmos: teoria e prática*. 3. ed. Rio de Janeiro: Elsevier, 2012. Parte VI: Algoritmos em Grafos (Capítulo 22).
